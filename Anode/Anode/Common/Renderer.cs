@@ -39,10 +39,6 @@ namespace Anode.Common
 
         public void InitFrame()
         {
-            if (outputBitmap != null)
-            {
-                outputBitmap.Dispose();
-            }
             if (!finishedFrame)
             {
                 FinishFrame();
@@ -56,6 +52,10 @@ namespace Anode.Common
         {
             internalBitmap.UnlockBits(outputData);
             //outputBitmap = (Bitmap)internalBitmap.Clone();
+            if (outputBitmap != null)
+            {
+                outputBitmap.Dispose();
+            }
             outputBitmap = Util.Clone(internalBitmap);
             finishedFrame = true;
         }

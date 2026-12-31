@@ -511,7 +511,7 @@ namespace Anode.Cores.NES.Nessie
 
             soonIRQ = APU.IRQLevelDetector;
 
-            if (((AddressBus & 0xFFF0) == 0x4000) && !getRequired)
+            if (((DelayedAddr & 0xFFF0) == 0x4000) && !getRequired)
             {
                 APU.Write(AddressBus, DataLatch);
             }
