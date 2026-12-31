@@ -1,3 +1,6 @@
 ﻿- Add heartbeat for the separate thread to prevent it running should something go wrong with the window
 Maybe add a ping to the standard loop, and quit if the last ping was over 1 minute ago?
 - Comments!!!
+- Audio reads, because I forgot them!!!!
+- Fix crash on fullscreen via fullscreen button
+- Add playable audio
