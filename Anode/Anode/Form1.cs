@@ -88,13 +88,11 @@ namespace Anode
 
         private void OnMoveStart(object sender, EventArgs e)
         {
-            Console.WriteLine("Pausing for crash prevention...");
             canUpdate = false;
         }
 
         private void OnMoveEnd(object sender, EventArgs e)
         {
-            Console.WriteLine("We can resume!");
             canUpdate = true;
         }
 
@@ -182,15 +180,22 @@ namespace Anode
                     emulator.AdvanceFrame();
                     Renderer emuRenderer = emulator.GetRenderer();
 
-                    //RenderSizedBitmap(emuRenderer.outputBitmap);
-
                     if (throttled && !waitingForFrame)
                     {
                         throttler.Stop();
                         // Wait until update
                         SpinWait.SpinUntil(() => canUpdate);
                         throttler.Start();
-                        RenderSizedBitmap(emulator.GetRenderer().outputBitmap);
+                    }
+                    else
+                    {
+                        SpinWait.SpinUntil(() => canUpdate);
+                    }
+
+                    RenderSizedBitmap(emulator.GetRenderer().outputBitmap);
+
+                    if (throttled && !waitingForFrame)
+                    {
                         float timerequired = emulator.GetSpeed();
                         timetaken = ((double)throttler.ElapsedTicks + 5d) / (double)Stopwatch.Frequency;
                         while (timetaken < timerequired)
