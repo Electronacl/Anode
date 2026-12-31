@@ -215,7 +215,7 @@ namespace Anode
                     SpinWait.SpinUntil(() => canUpdate);
 
                     // Actually render
-                    RenderSizedBitmap(emulator.GetRenderer().outputBitmap);
+                    RenderSizedBitmap(emulator.GetRenderer().internalBitmap);
 
                     // Handle throttling if enabled
                     if (throttled && !waitingForFrame)
