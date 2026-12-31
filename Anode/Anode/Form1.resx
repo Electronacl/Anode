@@ -150,7 +150,7 @@
     <value>4, 2, 0, 2</value>
   </data>
   <data name="ControlStrip.Size" type="System.Drawing.Size, System.Drawing">
-    <value>984, 24</value>
+    <value>793, 24</value>
   </data>
   <assembly alias="mscorlib" name="mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" />
   <data name="ControlStrip.TabIndex" type="System.Int32, mscorlib">
@@ -295,7 +295,7 @@ can be useful if you need to run things quickly, but it may make gameplay diffic
     <value>6, 13</value>
   </data>
   <data name="$this.ClientSize" type="System.Drawing.Size, System.Drawing">
-    <value>984, 961</value>
+    <value>793, 779</value>
   </data>
   <data name="$this.Icon" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>

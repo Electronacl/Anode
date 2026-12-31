@@ -63,6 +63,9 @@ namespace Anode
         double timetaken;
         Stopwatch throttler = new Stopwatch();
 
+        // CRASH PREVENTION because WinForms sucks
+        bool canUpdate = true;
+
         // Winforms stuff
         public AnodeMainUI()
         {
@@ -73,12 +76,26 @@ namespace Anode
             this.Text = $"Anode {Constants.version_name}";
 
             this.SizeChanged += ResizeComponents;
+            this.ResizeBegin += OnMoveStart;
+            this.ResizeEnd += OnMoveEnd;
 
             // For locking
             ScreenObject = graphicsDisplayArea;
 
             // CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(Properties.Settings.Default.Locale);
             JustResize();
+        }
+
+        private void OnMoveStart(object sender, EventArgs e)
+        {
+            Console.WriteLine("Pausing for crash prevention...");
+            canUpdate = false;
+        }
+
+        private void OnMoveEnd(object sender, EventArgs e)
+        {
+            Console.WriteLine("We can resume!");
+            canUpdate = true;
         }
 
         private void dragDropEnter(object sender, DragEventArgs e)
@@ -169,6 +186,10 @@ namespace Anode
 
                     if (throttled && !waitingForFrame)
                     {
+                        throttler.Stop();
+                        // Wait until update
+                        SpinWait.SpinUntil(() => canUpdate);
+                        throttler.Start();
                         RenderSizedBitmap(emulator.GetRenderer().outputBitmap);
                         float timerequired = emulator.GetSpeed();
                         timetaken = ((double)throttler.ElapsedTicks + 5d) / (double)Stopwatch.Frequency;
@@ -178,7 +199,7 @@ namespace Anode
                             timetaken = ((double)throttler.ElapsedTicks) / (double)Stopwatch.Frequency;
                         }
                         // Reset the throttler
-                        throttler.Stop();
+                        
                         throttler.Reset();
                         throttler.Start();
                     }
