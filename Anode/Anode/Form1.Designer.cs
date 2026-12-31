@@ -139,6 +139,7 @@
             // 
             // graphicsDisplayArea
             // 
+            this.graphicsDisplayArea.BackColor = System.Drawing.Color.Black;
             resources.ApplyResources(this.graphicsDisplayArea, "graphicsDisplayArea");
             this.graphicsDisplayArea.Name = "graphicsDisplayArea";
             this.graphicsDisplayArea.TabStop = false;
