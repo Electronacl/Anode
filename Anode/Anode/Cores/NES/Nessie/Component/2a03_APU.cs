@@ -369,6 +369,7 @@ namespace Anode.Cores.NES.Nessie.Component
 
         void Clock_Length_Counters()
         {
+            // Decrement all length counters by 1
             if (sq1_lengthCounter > 0 && !sq1_loop)
             {
                 sq1_lengthCounter--;
