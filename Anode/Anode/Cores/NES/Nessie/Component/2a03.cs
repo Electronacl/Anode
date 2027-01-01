@@ -9,19 +9,25 @@ namespace Anode.Cores.NES.Nessie
     [Serializable]
     internal class _2a03
     {
+        // Magic constants for unstable opcodes
         byte ANE_Magic;
         byte LXA_Magic;
 
+        // CPU calculation registers
         byte A; // Accumulator
         byte X;
         byte Y;
 
+        // Other CPU registers
         byte SP; // Stack Pointer
         public ushort PC; // Program Counter
 
+        // Temporary storage registers
         byte ADD;
         int signedTemp;
+        bool FutureFlag_Carry;
 
+        // Status flags (they're separate for ease of use)
         bool flag_Carry;
         bool flag_Zero;
         bool flag_InterruptDisable;
@@ -29,29 +35,36 @@ namespace Anode.Cores.NES.Nessie
         bool flag_Overflow;
         bool flag_Negative;
 
-        bool FutureFlag_Carry;
-
+        // Cycle timing data
         byte op_t;
         byte t;
         bool resetInstr;
         bool finishedOp;
         bool quickOpComplete;
 
+        // Address and data
         public ushort AddressBus;
         public byte DataLatch; // Internal bus
-        public byte DataBus;
+        public byte DataBus; // External bus
 
+        // Odd/even cycles
         public bool CPU_Cycle = false;
 
+        // For emulating the behaviour of instability
         byte preIndex_hi;
         bool changedBoundary;
 
+        // What the address bus should be by the start of the next cycle
         public ushort DelayedAddr;
 
+        // If this is true, then the CPU has crashed
         public bool halt;
 
+        // Determines whether this is a get or put cycle.
         public bool getRequired;
+        bool lastgetRequired;
 
+        // Opcode data
         byte opcode;
         byte op_a;
         byte op_b;
@@ -82,6 +95,7 @@ namespace Anode.Cores.NES.Nessie
             "BEQ", "SBC", "HLT", "ISC", "NOP", "SBC", "INC", "ISC", "SED", "SBC", "NOP", "ISC", "NOP", "SBC", "INC", "ISC",
         };
 
+        // Length counter table
         readonly byte[] LengthTable =
         {
             10, 254, 20, 2, 40, 4, 80, 6, 160, 8, 60, 10, 14, 12, 26, 14,
@@ -98,6 +112,7 @@ namespace Anode.Cores.NES.Nessie
             398, 354, 316, 298, 276, 236, 210, 198, 176, 148, 132, 118, 98, 78, 66, 50
         };
 
+        // Opcode data for memorisation to save performance
         byte opcode_type; // Values above 127 don't use standard operands
         byte operand_type;
 
@@ -106,6 +121,7 @@ namespace Anode.Cores.NES.Nessie
         public StreamWriter tracelog;
         public string tracepath;
 
+        // Interrupt data
         bool DoNMI;
         bool inIRQ;
         bool inNMI;
@@ -114,8 +130,10 @@ namespace Anode.Cores.NES.Nessie
         bool NMILevelDetector;
 
         public bool NMIConditionsMet;
+
         private void Tracelogger(byte opcode)
         {
+            // Debug feature, writes a line to the tracelog file
             if (logging)
             {
                 String line = "$" + PC.ToString("X4")
@@ -138,16 +156,23 @@ namespace Anode.Cores.NES.Nessie
             }
         }
 
+        // Create a new APU instance to be used
         public _2a03_APU APU = new _2a03_APU();
 
+        // Performs one CPU cycle's actions
         public void RunCycle()
         {
-            CPU_Cycle = !CPU_Cycle;
+            // Find the current GetRequired state for the APU to use for writing
+            lastgetRequired = getRequired;
 
+            // Swap to odd/even
+            CPU_Cycle = !CPU_Cycle;
+            
+            // Update the internal data latch to be the same as the external data bus
             DataLatch = DataBus;
 
+            // Internal read for APU
             bool dontUpdateLatch = false;
-
             if (getRequired && AddressBus == 0x4015)
             {
                 // Internal read!
@@ -169,6 +194,7 @@ namespace Anode.Cores.NES.Nessie
                 // Read the opcode
                 if (!(inNMI || inIRQ))
                 {
+                    // Not an interrupt, normal stuff
                     opcode = DataLatch;
                     if (logging)
                     {
@@ -179,13 +205,16 @@ namespace Anode.Cores.NES.Nessie
                 }
                 else
                 {
+                    // Interrupt!
                     opcode = 0x00;
                     if (!inNMI)
                     {
+                        // It's an IRQ!
                         flag_InterruptDisable = true;
                     }
                     else
                     {
+                        // It's NMI!
                         if (logging)
                         {
                             tracelog.WriteLine("-- NMI");
@@ -197,16 +226,12 @@ namespace Anode.Cores.NES.Nessie
                     }
                 }
 
+                // Split the opcode into segments that make it easier to understand
                 op_a = (byte)(opcode >> 5);
                 op_b = (byte)((opcode & 0x1C) >> 2);
                 op_c = (byte)(opcode & 0x3);
 
                 getRequired = true;
-
-                if (opcode == 0x1A)
-                {
-
-                }
 
 
                 // Opcode types
@@ -228,9 +253,6 @@ namespace Anode.Cores.NES.Nessie
                 }
                 else if ((op_c == 2 && ((op_a < 4 && op_b != 6) || (op_a > 5 && (op_b & 1) != 0))) || (op_c == 3 && !((op_a & 0b110) == 0b100) && !(op_b == 2)))
                 {
-                    // Old statement: op_c == 2 && (((op_a & 0b100) == 0 && op_b != 6) || ((op_a & 0b110) != 0b100 && (op_b & 0b11) != 0b10))
-                    // Alt statement: 
-                    // Updated statement: (op_c & 0b10) != 0 && (op_a & 0b110) != 0b100 && !(op_c == 2 && op_b == 6 && !(op_b == 2 && (op_a & 0b110) == 0b110)) && !(op_c == 3 && op_b == 3)
                     // RMW
                     opcode_type = 0;
                 }
@@ -290,11 +312,13 @@ namespace Anode.Cores.NES.Nessie
 
                 if ((opcode_type & 0x80) != 0)
                 {
+                    // Non-standard instruction
                     operand_type = 0x00;
                     finishedOp = true;
                 }
                 else
                 {
+                    // Standard instruction
                     switch (op_b)
                     {
                         case 0:
@@ -379,6 +403,7 @@ namespace Anode.Cores.NES.Nessie
                             break;
                     }
 
+                    // Operand doesn't fetch!
                     if ((operand_type & 0b11110000) == 0)
                     {
                         quickOpComplete = true;
@@ -390,6 +415,7 @@ namespace Anode.Cores.NES.Nessie
             {
                 if (!finishedOp)
                 {
+                    // Get the data to perform the action with
                     switch (operand_type)
                     {
                         case 0x10:
@@ -418,6 +444,7 @@ namespace Anode.Cores.NES.Nessie
                         switch (opcode_type)
                         {
                             case 1:
+                                // Store instruction - writing on next cycle!
                                 getRequired = false;
                                 break;
                         }
@@ -441,6 +468,7 @@ namespace Anode.Cores.NES.Nessie
                         quickOpComplete = false;
                     }
 
+                    // Now run the insttuction itself!
                     switch (opcode_type)
                     {
                         case 0:
@@ -485,6 +513,7 @@ namespace Anode.Cores.NES.Nessie
                 op_t++;
                 if (op_t > 20)
                 {
+                    // Eh, probably won't happen, but it's best to have a redundancy
                     Util.ThrowError("CPU Error", $"The operand on opcode {opcode:X} didn't reset. This is an emulation bug and should be reported to the developer.");
                     halt = true;
                 }
@@ -492,6 +521,8 @@ namespace Anode.Cores.NES.Nessie
 
             if (resetInstr)
             {
+                // Reset CPU to how it should be at the start of an instruction,
+                // so that it can perform the next one
                 getRequired = true;
                 resetInstr = false;
                 finishedOp = false;
@@ -506,13 +537,16 @@ namespace Anode.Cores.NES.Nessie
 
             if (!dontUpdateLatch)
             {
+                // Update external data bus
                 DataBus = DataLatch;
             }
 
+            // Perform an IRQ soon if that's needed by Frame Counter or DMC
             soonIRQ = APU.IRQLevelDetector;
 
-            if (((DelayedAddr & 0xFFF0) == 0x4000) && !getRequired)
+            if (((AddressBus & 0xFFF0) == 0x4000) && !lastgetRequired)
             {
+                // Write to the APU
                 APU.Write(AddressBus, DataLatch);
             }
         }
@@ -1661,6 +1695,7 @@ namespace Anode.Cores.NES.Nessie
 
         public _2a03()
         {
+            // Set variables upon initialisation
             SP = 0xFD;
             flag_InterruptDisable = true;
             getRequired = true;
