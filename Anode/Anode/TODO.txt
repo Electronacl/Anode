@@ -4,3 +4,4 @@ Maybe add a ping to the standard loop, and quit if the last ping was over 1 minu
 - Audio reads, because I forgot them!!!!
 - Fix crash on fullscreen via fullscreen button
 - Add playable audio
+- Use updated method for compatibility errors

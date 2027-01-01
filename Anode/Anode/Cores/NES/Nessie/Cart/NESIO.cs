@@ -9,23 +9,22 @@ namespace Anode.Cores.NES.Nessie
 {
     internal class NESIO
     {
-        //byte[] InternalROM;
+        // Initialise variables
+        // Storage mediums
         byte[] ROM = new byte[0x8000];
         public byte[] RAM = new byte[0x800]; // Random Access Memory
 
+        // Cart data
         byte[] HeaderedROM;
+        public byte[] Header = new byte[0x10]; // iNES header
         byte cartSize;
 
-        //byte[] InternalCHRData;
+        // PPU Graphics data
         public byte[] CHRData = new byte[0x2000];
-        //public bool CHRDataUpdate;
 
-        public byte[] Header = new byte[0x10]; // iNES header
-
-        public bool compatible;
-
-        public bool region;
-
+        // Cart compatibility and header data
+        public bool compatible; // If this is false, it cannot read the cart.
+        public bool region; // NTSC is true, PAL is false (NES was mainly designed for NTSC, as its a japanese company)
         byte inesversion;
         ushort mapper;
         byte mapper_sub;
@@ -33,6 +32,7 @@ namespace Anode.Cores.NES.Nessie
         byte expansion;
         byte ext_nesversion;
 
+        // OAM DMA data
         public bool OAMDMA;
         public byte OAMDMAInit;
         public byte OAMDMAAddr;
@@ -98,6 +98,7 @@ namespace Anode.Cores.NES.Nessie
             }
             if (!compatible)
             {
+                // Quit
                 return;
             }
 
@@ -149,18 +150,22 @@ namespace Anode.Cores.NES.Nessie
                 }
             }
 
+            // Expansions are supported on NES 2.0
             if (inesversion == 2)
             {
                 expansion = (byte)(Header[15] & 0x7F);
             }
 
+            // Send it to the compat checker! This verifies whether the mapper and whatnot are supported
             compatible = !CompatChecker.CheckCartCompat(mapper, expansion, nesversion, inesversion, Header);
 
             if (!compatible)
             {
+                // Quit
                 return;
             }
 
+            // Good to go, setup everything
             InitBanks();
 
             // Auto detecting region
@@ -187,10 +192,12 @@ namespace Anode.Cores.NES.Nessie
         {
             if (cartSize <= 2)
             {
+                // full-size NROM or half-size NROM
                 Array.Copy(HeaderedROM, 0x10, ROM, 0, 0x4000 * cartSize);
             }
             else
             {
+                // It's a mapped cartridge, and that's not supported but here's some redundancy
                 Array.Copy(HeaderedROM, 0x10, ROM, 0, 0x8000);
             }
 
@@ -223,11 +230,15 @@ namespace Anode.Cores.NES.Nessie
             }
             else if (AddressBus >= 0x8000)
             {
+                // Reading from ROM
                 if (cartSize <= 2)
                 {
+                    // Using NROM, this would be better if we just checked the mapper specifically...
                     return ROM[(AddressBus & 0x7FFF) & ((Header[4] * 0x4000) - 1)];
                 }
             }
+
+            // Open bus
             return DataBus;
         }
 
@@ -240,6 +251,7 @@ namespace Anode.Cores.NES.Nessie
             }
             else if (AddressBus == 0x4014)
             {
+                // Perform an OAM DMA
                 OAM_POS = DataBus;
                 OAMDMAAddr = 0;
                 OAMDMAInit = 0;
