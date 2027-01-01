@@ -128,6 +128,13 @@ namespace Anode.Cores.NES.Nessie.Component
 
         public void Write(ushort Address, byte Value)
         {
+            if (true)
+            {
+                // This statement's only purpose is to fix my VS22's broken breakpoints
+                bool e = false;
+            }
+
+
             switch (Address)
             {
                 // Pulse channel 1
@@ -226,6 +233,78 @@ namespace Anode.Cores.NES.Nessie.Component
                     {
                         noise_lengthCounter = LengthTable[Value >> 3];
                     }
+                    break;
+                case 0x4010:
+                    // DMC_FREQ
+                    // IL-- RRRR
+                    apuFlag_IRQEnable = (Value & 0x80) != 0;
+                    apuDMCLoops = (Value & 0x40) != 0;
+                    apuDMCFrequency = (byte)(Value & 0xF); // Lower nybble is copied only
+                    if (!apuFlag_IRQEnable)
+                    {
+                        apuFlag_DMCInterrupt = false;
+                    }
+                    break;
+                case 0x4011:
+                    // DMC_RAW
+                    apuDMCLoadCounter = (byte)(Value & 0xCF); // 7 bits
+                    break;
+                case 0x4012:
+                    // DMC_START
+                    // The real sample address start is found by 0b11AAAAAA AA000000
+                    apuDMCSampleAddress = (ushort)((Value << 6) | 0b1100000000000000);
+                    break;
+                case 0x4013:
+                    // DMC_LEN
+                    apuDMCSampleLength = (ushort)((Value << 4) + 1);
+                    break;
+                case 0x4015:
+                    // Sound channels enable
+                    apuEnable_DMC = (Value & 0x10) != 0;
+                    apuEnable_Noise = (Value & 8) != 0;
+                    apuEnable_Tri = (Value & 4) != 0;
+                    apuEnable_sq2 = (Value & 2) != 0;
+                    apuEnable_sq1 = (Value & 1) != 0;
+
+                    // Reset the DMA
+                    if (apuEnable_DMC && apuDMCBytesRemaining == 0)
+                    {
+                        //Begin_DMC();
+                    }
+                    if (!apuEnable_Noise)
+                    {
+                        noise_lengthCounter = 0;
+                    }
+                    if (!apuEnable_Tri)
+                    {
+                        tri_lengthCounter = 0;
+                    }
+                    if (!apuEnable_sq2)
+                    {
+                        sq2_lengthCounter = 0;
+                    }
+                    if (!apuEnable_sq1)
+                    {
+                        sq1_lengthCounter = 0;
+                    }
+
+                    apuFlag_DMCInterrupt = false;
+                    break;
+                case 0x4017:
+                    // Frame counter control
+                    apuFrameCounterMode = (Value & 0x80) != 0;
+                    if (apuFrameCounterMode)
+                    {
+                        Clock_Length_Counters();
+                    }
+                    apuFlag_IRQInhibit = (Value & 0x40) != 0;
+                    if (apuFlag_IRQInhibit)
+                    {
+                        apuFlag_frameInterrupt = false;
+                        IRQLevelDetector = false;
+                    }
+
+                    apuFrameResetCountdown = (byte)(apuCycle ? 3 : 4);
                     break;
             }
         }

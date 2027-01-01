@@ -5,3 +5,5 @@ Maybe add a ping to the standard loop, and quit if the last ping was over 1 minu
 - Fix crash on fullscreen via fullscreen button
 - Add playable audio
 - Use updated method for compatibility errors
+- Customisable palettes
+- Graphics quality settings

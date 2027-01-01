@@ -266,7 +266,7 @@ namespace Anode.Cores.NES.Nessie
                     // Branch
                     opcode_type = 0x83;
                 }
-                else if (op_a == 4)
+                else if (op_a == 4 && !(op_c == 3 && op_b == 2))
                 {
                     // Store
                     opcode_type = 1;
@@ -544,7 +544,7 @@ namespace Anode.Cores.NES.Nessie
             // Perform an IRQ soon if that's needed by Frame Counter or DMC
             soonIRQ = APU.IRQLevelDetector;
 
-            if (((AddressBus & 0xFFF0) == 0x4000) && !lastgetRequired)
+            if ((((AddressBus & 0xFFF0) == 0x4000) || AddressBus == 0x4017 || AddressBus == 0x4015 || (AddressBus <= 0x400F && AddressBus >= 0x400C)) && !lastgetRequired)
             {
                 // Write to the APU
                 APU.Write(AddressBus, DataLatch);
