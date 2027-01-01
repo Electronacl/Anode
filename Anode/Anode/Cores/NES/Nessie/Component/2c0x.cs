@@ -8,6 +8,7 @@ namespace Anode.Cores.NES.Nessie
 {
     internal class _2c0x
     {
+        // Rendering data
         public bool RenderPixel;
         public int xRender;
         public int yRender;
@@ -85,11 +86,13 @@ namespace Anode.Cores.NES.Nessie
         public byte[] OAM = new byte[0x100]; // Object Attribute Memory
         byte[] SecondaryOAM = new byte[0x20]; // Secondary Object Attribute Memory
 
+        // PPU IO bus and decay
         byte lastPPUIOUpdate = 0;
         byte PPUIOBus;
-
         ushort ppuDecayTime;
 
+        // NTSC Palette info, this is the palette used for 100th coin's tutorial
+        // I should really add customisable palettes
         byte[] Pal = {
             0x65, 0x65, 0x65, 0x00, 0x2A, 0x84, 0x15, 0x13, 0xA2, 0x3A, 0x01, 0x9E, 0x59, 0x00, 0x7A, 0x6A, 0x00, 0x3E, 0x68, 0x08, 0x00, 0x53, 0x1D, 0x00, 0x32, 0x34, 0x00, 0x0D, 0x46, 0x00, 0x00, 0x4F, 0x00, 0x00, 0x4C, 0x09, 0x00, 0x3F, 0x4B, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0xAE, 0xAE, 0xAE, 0x17, 0x5F, 0xD6, 0x43, 0x41, 0xFF, 0x75, 0x29, 0xFA, 0x9E, 0x1D, 0xCA, 0xB4, 0x20, 0x7B, 0xB1, 0x33, 0x22, 0x96, 0x4E, 0x00, 0x6A, 0x6C, 0x00, 0x39, 0x84, 0x00, 0x0F, 0x90, 0x00, 0x00, 0x8D, 0x33, 0x00, 0x7B, 0x8C, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -97,18 +100,23 @@ namespace Anode.Cores.NES.Nessie
             0xFE, 0xFE, 0xFE, 0xC0, 0xDE, 0xFF, 0xD2, 0xD1, 0xFF, 0xE7, 0xC7, 0xFF, 0xF8, 0xC2, 0xFF, 0xFF, 0xC3, 0xE9, 0xFF, 0xCB, 0xC4, 0xF5, 0xD7, 0xA5, 0xE2, 0xE3, 0x94, 0xCE, 0xED, 0x96, 0xBC, 0xF2, 0xAA, 0xB3, 0xF1, 0xCB, 0xB4, 0xE9, 0xF0, 0xB6, 0xB6, 0xB6, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
         };
 
+        // Palette tables
         byte[] Pal_R = new byte[64];
         byte[] Pal_G = new byte[64];
         byte[] Pal_B = new byte[64];
 
+        // PPU buses
         byte DataBus;
         byte AddressBus;
 
+        // Intended address (as some ab is put on the db)
         ushort PPUTargetAddress;
 
+        // Header data
         public bool MirrorMode;
         public bool IsCHRData;
 
+        // VBlank data (1st is a flag, second is used for internal rendering)
         bool VBlank;
         bool inVBlank;
 
@@ -136,6 +144,7 @@ namespace Anode.Cores.NES.Nessie
                 }
             }
 
+            // VBlank stuff
             if (xRender == 1 && yRender == 241)
             {
                 FrameComplete = true;
@@ -180,7 +189,9 @@ namespace Anode.Cores.NES.Nessie
                         }
                     }
                 }
+                // Perform sprite evaluation
                 Sprite_Eval();
+
                 if (ppuMask_RenderBG || ppuMask_RenderSprites)
                 {
                     if ((xRender > 0 && xRender <= 256) || (xRender > 320 && xRender <= 336))
@@ -258,6 +269,7 @@ namespace Anode.Cores.NES.Nessie
                         }
                     }
 
+                    // Moving addresses for rendering different lines
                     if (yRender < 240)
                     {
                         if (xRender == 256)
