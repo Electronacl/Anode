@@ -87,7 +87,7 @@ namespace Anode.Cores.NES.Nessie
         byte[] SecondaryOAM = new byte[0x20]; // Secondary Object Attribute Memory
 
         // PPU IO bus and decay
-        byte lastPPUIOUpdate = 0;
+        ushort lastPPUIOUpdate = 0;
         byte PPUIOBus;
         ushort ppuDecayTime;
 
