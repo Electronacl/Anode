@@ -279,7 +279,7 @@ namespace Anode
             }
         }
 
-        protected override void WndProc(ref Message m)
+        /*protected override void WndProc(ref Message m)
         {
             switch (m.Msg)
             {
@@ -291,7 +291,7 @@ namespace Anode
                         // Maximise or restore anims
                         // Pause!
                         Console.WriteLine("MAX/REST");
-                        //canUpdate = false;
+                        canUpdate = false;
                         strongCantUpdate = true;
                     }
                     /*
@@ -301,7 +301,7 @@ namespace Anode
                         // Pause!
                         Console.WriteLine("MAX/REST");
                         canUpdate = false;
-                    }*/
+                    }
                     break;
                 case 0x0232:
                     strongCantUpdate = false;
@@ -318,7 +318,7 @@ namespace Anode
 
             // And then allow WNdProc to execute as normal
             base.WndProc(ref m);
-        }
+        }*/
 
         private void init_Emulator()
         {
@@ -440,40 +440,10 @@ namespace Anode
                 scaleModifier = (double)usedWidth / (double)originMap.Width;
             }
 
-            try
+            // Create a new image with this new scale
+            using (Bitmap resized = ResizeImage(originMap, (int)(originMap.Width * scaleModifier), (int)(originMap.Height * scaleModifier)))
             {
-                // Create a new image with this new scale
-                using (Bitmap resized = ResizeImage(originMap, (int)(originMap.Width * scaleModifier), (int)(originMap.Height * scaleModifier)))
-                {
-                    // Now do the rendering!
-                    lock (ScreenObject)
-                    {
-                        // Update the frame
-                        if (graphicsDisplayArea.InvokeRequired)
-                        {
-                            graphicsDisplayArea.Invoke(new MethodInvoker(
-                                delegate ()
-                                {
-                                    // This method runs if something is using the object
-                                    graphicsDisplayArea.Width = this.Width - 15;
-                                    graphicsDisplayArea.Height = this.Height - 62;
-                                    graphicsDisplayArea.Image = resized;
-                                    graphicsDisplayArea.Update();
-                                }));
-                        }
-                        else
-                        {
-                            // Otherwise, just update
-                            graphicsDisplayArea.Width = this.Width - 15;
-                            graphicsDisplayArea.Height = this.Height - 62;
-                            graphicsDisplayArea.Image = resized;
-                            graphicsDisplayArea.Update();
-                        }
-                    }
-                }
-            }
-            catch
-            {
+                // Now do the rendering!
                 lock (ScreenObject)
                 {
                     // Update the frame
@@ -485,6 +455,7 @@ namespace Anode
                                 // This method runs if something is using the object
                                 graphicsDisplayArea.Width = this.Width - 15;
                                 graphicsDisplayArea.Height = this.Height - 62;
+                                graphicsDisplayArea.Image = resized;
                                 graphicsDisplayArea.Update();
                             }));
                     }
@@ -493,11 +464,11 @@ namespace Anode
                         // Otherwise, just update
                         graphicsDisplayArea.Width = this.Width - 15;
                         graphicsDisplayArea.Height = this.Height - 62;
+                        graphicsDisplayArea.Image = resized;
                         graphicsDisplayArea.Update();
                     }
                 }
             }
-            
 
             
         }
@@ -512,11 +483,6 @@ namespace Anode
         {
             // Because no
             // ^ ELABORATE, PAST ME!!!!
-
-            if (strongCantUpdate)
-            {
-                return;
-            }
 
             if (emulator != null)
             {
