@@ -215,7 +215,7 @@ namespace Anode
                     SpinWait.SpinUntil(() => canUpdate);
 
                     // Actually render
-                    RenderSizedBitmap(ref emulator.GetRenderer().internalBitmap);
+                    RenderSizedBitmap(emulator.GetRenderer().internalBitmap);
 
                     // Handle throttling if enabled
                     if (throttled && !waitingForFrame)
@@ -376,7 +376,7 @@ namespace Anode
         /// This creates a new bitmap to fit the screen size and displays it
         /// </summary>
         /// <param name="originMap">The unscaled bitmap</param>
-        private void RenderSizedBitmap(ref Bitmap originMap)
+        private void RenderSizedBitmap(Bitmap originMap)
         {
             // Find the amount to scale the image by based on the window size
             // Actual size is 10px smaller than width and I have zero idea why, FIX WINFORMS MOJANG
