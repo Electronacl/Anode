@@ -67,6 +67,7 @@ namespace Anode
         // CRASH PREVENTION because WinForms sucks
         // basically, Windows tries to lock the bitmap that we're using and need to have unlocked for performance reasons, and that crashes the program
         bool canUpdate = true;
+        bool minimised = false;
 
         // Winforms stuff
         public AnodeMainUI()
@@ -212,7 +213,7 @@ namespace Anode
 
                     // Spin until it can actually display the frame
                     // Don't pause throttler as that causes the emulator to respond slowly on a fast PC, which would be ironic to the user tbh.
-                    SpinWait.SpinUntil(() => canUpdate);
+                    SpinWait.SpinUntil(() => (canUpdate && !minimised));
 
                     // Actually render
                     RenderSizedBitmap(emulator.GetRenderer().internalBitmap);
@@ -397,6 +398,7 @@ namespace Anode
             {
                 resized.Dispose();
             }
+
             // Create a new image with this new scale
             resized = ResizeImage(originMap, (int)(originMap.Width * scaleModifier), (int)(originMap.Height * scaleModifier));
 
@@ -411,14 +413,12 @@ namespace Anode
                         {
                             // This method runs if something is using the object
                             graphicsDisplayArea.Image = resized;
-                            //graphicsDisplayArea.Update();
                         }));
                 }
                 else
                 {
                     // Otherwise, just update
                     graphicsDisplayArea.Image = resized;
-                    //graphicsDisplayArea.Update();
                 }
             }
         }
@@ -427,6 +427,14 @@ namespace Anode
         {
             // This is so stupid
             JustResize();
+            if (WindowState == FormWindowState.Minimized)
+            {
+                minimised = true;
+            }
+            else if (WindowState == FormWindowState.Maximized || WindowState == FormWindowState.Normal)
+            {
+                minimised = false;
+            }
         }
 
         private void JustResize()
@@ -443,7 +451,6 @@ namespace Anode
                         // This method runs if something is using the object
                         graphicsDisplayArea.Width = this.Width - 15;
                         graphicsDisplayArea.Height = this.Height - 62;
-                        //graphicsDisplayArea.Update();
                     }));
             }
             else
@@ -451,7 +458,6 @@ namespace Anode
                 // Otherwise, just update
                 graphicsDisplayArea.Width = this.Width - 15;
                 graphicsDisplayArea.Height = this.Height - 62;
-                //graphicsDisplayArea.Update();
             }
         }
         /// <summary>
