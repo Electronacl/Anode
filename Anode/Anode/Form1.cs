@@ -411,14 +411,14 @@ namespace Anode
                         {
                             // This method runs if something is using the object
                             graphicsDisplayArea.Image = resized;
-                            graphicsDisplayArea.Update();
+                            //graphicsDisplayArea.Update();
                         }));
                 }
                 else
                 {
                     // Otherwise, just update
                     graphicsDisplayArea.Image = resized;
-                    graphicsDisplayArea.Update();
+                    //graphicsDisplayArea.Update();
                 }
             }
         }
@@ -443,7 +443,7 @@ namespace Anode
                         // This method runs if something is using the object
                         graphicsDisplayArea.Width = this.Width - 15;
                         graphicsDisplayArea.Height = this.Height - 62;
-                        graphicsDisplayArea.Update();
+                        //graphicsDisplayArea.Update();
                     }));
             }
             else
@@ -451,7 +451,7 @@ namespace Anode
                 // Otherwise, just update
                 graphicsDisplayArea.Width = this.Width - 15;
                 graphicsDisplayArea.Height = this.Height - 62;
-                graphicsDisplayArea.Update();
+                //graphicsDisplayArea.Update();
             }
         }
         /// <summary>
