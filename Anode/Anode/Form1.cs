@@ -41,7 +41,7 @@ namespace Anode
         Form aboutForm;
         Form optionForm;
 
-        //Bitmap resized;
+        Bitmap resized;
 
         // Initialise variables which are used later
         EmuCore emulator;
@@ -67,7 +67,6 @@ namespace Anode
         // CRASH PREVENTION because WinForms sucks
         // basically, Windows tries to lock the bitmap that we're using and need to have unlocked for performance reasons, and that crashes the program
         bool canUpdate = true;
-        bool strongCantUpdate = false;
 
         // Winforms stuff
         public AnodeMainUI()
@@ -279,47 +278,6 @@ namespace Anode
             }
         }
 
-        /*protected override void WndProc(ref Message m)
-        {
-            switch (m.Msg)
-            {
-                case 0x0112:
-                    // Command, could be maximise/restore
-                    int command = m.WParam.ToInt32() & 0xFFF0; // Get lower 4 nybbles and exclude the last one
-                    if (command == 0xF030 || command == 0xF120)
-                    {
-                        // Maximise or restore anims
-                        // Pause!
-                        Console.WriteLine("MAX/REST");
-                        canUpdate = false;
-                        strongCantUpdate = true;
-                    }
-                    /*
-                    if (command == 0xF030 || command == 0xF120)
-                    {
-                        // Maximise or restore anims
-                        // Pause!
-                        Console.WriteLine("MAX/REST");
-                        canUpdate = false;
-                    }
-                    break;
-                case 0x0232:
-                    strongCantUpdate = false;
-                    break;
-                case 0x0005:
-                    // On finish resize
-                    // Unpause!
-                    //Console.WriteLine("FINMAX");
-                    //canUpdate = true;
-                    //canUpdate = true;
-                    strongCantUpdate = false;
-                    break;
-            }
-
-            // And then allow WNdProc to execute as normal
-            base.WndProc(ref m);
-        }*/
-
         private void init_Emulator()
         {
             // Basically resets the entire emulator. Equivalent to power on/hard reset
@@ -421,10 +379,10 @@ namespace Anode
         private void RenderSizedBitmap(Bitmap originMap)
         {
             // If there's already a bitmap, delete it to prevent a memory leak
-            /*if (resized != null)
+            if (resized != null)
             {
                 resized.Dispose();
-            }*/
+            }
 
             // Find the amount to scale the image by based on the window size
             // Actual size is 10px smaller than width and I have zero idea why, FIX WINFORMS MOJANG
@@ -441,36 +399,29 @@ namespace Anode
             }
 
             // Create a new image with this new scale
-            using (Bitmap resized = ResizeImage(originMap, (int)(originMap.Width * scaleModifier), (int)(originMap.Height * scaleModifier)))
+            resized = ResizeImage(originMap, (int)(originMap.Width * scaleModifier), (int)(originMap.Height * scaleModifier));
+
+            // Now do the rendering!
+            lock (ScreenObject)
             {
-                // Now do the rendering!
-                lock (ScreenObject)
+                // Update the frame
+                if (graphicsDisplayArea.InvokeRequired)
                 {
-                    // Update the frame
-                    if (graphicsDisplayArea.InvokeRequired)
-                    {
-                        graphicsDisplayArea.Invoke(new MethodInvoker(
-                            delegate ()
-                            {
-                                // This method runs if something is using the object
-                                graphicsDisplayArea.Width = this.Width - 15;
-                                graphicsDisplayArea.Height = this.Height - 62;
-                                graphicsDisplayArea.Image = resized;
-                                graphicsDisplayArea.Update();
-                            }));
-                    }
-                    else
-                    {
-                        // Otherwise, just update
-                        graphicsDisplayArea.Width = this.Width - 15;
-                        graphicsDisplayArea.Height = this.Height - 62;
-                        graphicsDisplayArea.Image = resized;
-                        graphicsDisplayArea.Update();
-                    }
+                    graphicsDisplayArea.Invoke(new MethodInvoker(
+                        delegate ()
+                        {
+                            // This method runs if something is using the object
+                            graphicsDisplayArea.Image = resized;
+                            graphicsDisplayArea.Update();
+                        }));
+                }
+                else
+                {
+                    // Otherwise, just update
+                    graphicsDisplayArea.Image = resized;
+                    graphicsDisplayArea.Update();
                 }
             }
-
-            
         }
 
         private void ResizeComponents(object sender, EventArgs e)
@@ -483,14 +434,6 @@ namespace Anode
         {
             // Because no
             // ^ ELABORATE, PAST ME!!!!
-
-            if (emulator != null)
-            {
-                // AAAAAAAA
-                RenderSizedBitmap(emulator.GetRenderer().internalBitmap);
-                return;
-            }
-
 
             // Anyways all this does is update the picturebox to use the window size.
             if (graphicsDisplayArea.InvokeRequired)
@@ -512,7 +455,6 @@ namespace Anode
                 graphicsDisplayArea.Update();
             }
         }
-
         /// <summary>
         /// Resize the image to the specified width and height.
         /// </summary>
